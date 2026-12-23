@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'horloge animée d'iOS</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f5f7;--text:#111;--muted:#5e5e5e;--line:#b3b3b3}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--text:#efefef;--muted:#b3b3b3;--line:#5e5e5e}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;text-align:center}
+svg{width:min(100%,70vh,640px);display:block;margin:0 auto}
+#t{font-size:28px;font-weight:500;margin:16px 0 0}
+#f{font-size:14px;color:var(--muted);margin:4px 0 16px}
+#t,#f{font-variant-numeric:tabular-nums}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+button{font:inherit;font-size:15px;padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed="true"]{background:#FF9500;border-color:#FF9500;color:#111}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 400 400" role="img" aria-label="Horloge analogique à l'heure actuelle">
+<rect width="400" height="400" rx="90" fill="#111"/>
+<circle cx="200" cy="200" r="176" fill="#fff"/>
+<g id="marks"></g>
+<g id="h"><line x1="200" y1="200" x2="200" y2="108" stroke="#111" stroke-width="11" stroke-linecap="round"/></g>
+<g id="m"><line x1="200" y1="200" x2="200" y2="58" stroke="#111" stroke-width="8" stroke-linecap="round"/></g>
+<circle cx="200" cy="200" r="10" fill="#111"/>
+<g id="s"><line x1="200" y1="232" x2="200" y2="40" stroke="#FF9500" stroke-width="3" stroke-linecap="round"/></g>
+<circle cx="200" cy="200" r="5" fill="#FF9500"/>
+</svg>
+<p id="t"></p>
+<p id="f">Mesure en cours</p>
+<div class="controls">
+<button data-fps="60">Normal, 60 images/s</button>
+<button data-fps="1">Économie, 1 image/s</button>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),modes=[...document.querySelectorAll('[data-fps]')];
+let marks='';
+for(let i=0;i<60;i++)marks+=`<line x1="200" y1="32" x2="200" y2="${i%5?38:44}" stroke="#111" stroke-width="${i%5?1.5:4}" transform="rotate(${i*6} 200 200)"/>`;
+for(let i=1;i<=12;i++){const a=i*Math.PI/6;marks+=`<text x="${(200+136*Math.sin(a)).toFixed(1)}" y="${(200-136*Math.cos(a)).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="30" font-weight="500" fill="#111">${i}</text>`;}
+$('marks').innerHTML=marks;
+
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let fps=still?1:60,last=-1,count=0,since=performance.now();
+const rot=(id,a)=>$(id).setAttribute('transform',`rotate(${a} 200 200)`);
+
+function draw(){
+  const d=new Date(),slot=Math.floor(d.getTime()*fps/1000+0.01);
+  if(slot!==last){
+    last=slot;count++;
+    // L'angle vient toujours de l'heure réelle : une image sautée ne décale jamais l'horloge.
+    const s=d.getSeconds()+(fps===1?0:d.getMilliseconds()/1000),m=d.getMinutes()+s/60,h=d.getHours()%12+m/60;
+    rot('s',s*6);rot('m',m*6);rot('h',h*30);
+    $('t').textContent=d.toLocaleTimeString('fr-FR');
+  }
+  const now=performance.now();
+  if(now-since>=2000){const n=Math.round(count*1000/(now-since));$('f').textContent=n>1?`${n} images/s mesurées`:`${n} image/s mesurée`;count=0;since=now;}
+  requestAnimationFrame(draw);
+}
+function refresh(){
+  modes.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.fps===fps));
+  last=-1;count=0;since=performance.now();$('f').textContent='Mesure en cours';
+}
+modes.forEach(b=>b.onclick=()=>{fps=+b.dataset.fps;refresh()});
+refresh();draw();
+</script>
+</body>
+</html>
