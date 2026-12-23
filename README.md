@@ -1,39 +1,39 @@
-# L'horloge animée d'iOS
+# The animated iOS clock
 
-L'icône Horloge de l'iPhone donne l'heure exacte, avec une trotteuse fluide. En mode économie d'énergie, la trotteuse saute de seconde en seconde. Ce dépôt explique comment et le reproduit.
+The Clock icon on iPhone shows the exact time, with a smooth second hand. In Low Power Mode, the hand ticks once per second instead. This repository explains how it works and recreates it.
 
-- `web/index.html` : la démo en temps réel, à ouvrir dans un navigateur, sans installation.
-- `HorlogeIOS.xcodeproj` : l'app iPhone et iPad, en SwiftUI (iOS 17 ou plus récent).
-- `HorlogeIOS/` : le code de l'app.
+- `web/index.html`: the live demo. Open it in a browser, nothing to install.
+- `ClockIOS.xcodeproj`: the iPhone and iPad app, in SwiftUI (iOS 17 or later).
+- `ClockIOS/`: the app's source code.
 
-## Lancer l'app
+## Run the app
 
-Ouvrir `HorlogeIOS.xcodeproj` avec Xcode 16 ou plus récent, choisir un simulateur, puis Exécuter (⌘R).
+Open `ClockIOS.xcodeproj` in Xcode 16 or later, pick a simulator, then Run (⌘R).
 
-Sur un vrai iPhone : dans Signing & Capabilities, choisir son équipe et remplacer l'identifiant `com.example.HorlogeIOS`. Pour voir la trotteuse sauter, activer le mode économie d'énergie dans Réglages → Batterie.
+On a real iPhone: in Signing & Capabilities, choose your team and replace the `com.example.ClockIOS` identifier. To see the second hand tick, turn on Low Power Mode in Settings → Battery.
 
-## Comment fait iOS
+## How iOS does it
 
-Observé dans le framework `SpringBoardHome` d'iOS 27.2.1 (iPhone 15 Pro).
+Observed in the `SpringBoardHome` framework of iOS 27.2.1 (iPhone 15 Pro).
 
-L'icône n'est pas une image animée. C'est une vue, `SBHClockApplicationIconImageView`, dessinée par l'écran d'accueil, même quand l'app Horloge est fermée. Elle superpose un fond et un calque par aiguille, puis fait tourner les calques selon l'heure système.
+The icon is not an animated image. It is a view, `SBHClockApplicationIconImageView`, drawn by the Home Screen even when the Clock app is closed. It stacks a background and one layer per hand, then rotates the layers to match the system time.
 
-| | Normal | Économie d'énergie |
+| | Normal | Low Power Mode |
 |---|---|---|
-| Moteur | `CADisplayLink` | minuteur relancé à chaque seconde |
-| Cadence demandée | 8 ou 10 images/s (maximum autorisé : 120) | 1 mise à jour/s |
-| Trotteuse | seconde + fraction | seconde entière |
+| Driver | `CADisplayLink` | timer rescheduled every second |
+| Requested rate | 8 or 10 fps (maximum allowed: 120) | 1 update per second |
+| Second hand | second + fraction | whole second |
 
-La trotteuse avance de 6° par seconde. À 10 images/s, chaque pas fait 0,6° : sur une petite icône, cela paraît fluide.
+The second hand moves 6° per second. At 10 fps, each step is 0.6°, which looks smooth on a small icon.
 
-### Ce qui est déduit
+### What is inferred
 
-Certains appels système n'ont pas de nom lisible dans les binaires étudiés. Le lien avec le mode économie et les noms des moteurs sont déduits des noms de méthodes (`sweepsSecondHand`, `lowPowerModeDidChange:`, `_resetDisplayLink`, `_resetTickTimer`) et de leur logique. Le critère de choix entre 8 et 10 images/s reste inconnu.
+Some system calls have no readable name in the binaries studied. The link to Low Power Mode and the names of the drivers are inferred from method names (`sweepsSecondHand`, `lowPowerModeDidChange:`, `_resetDisplayLink`, `_resetTickTimer`) and from their logic. What decides between 8 and 10 fps is still unknown.
 
-## Différences avec l'icône d'Apple
+## Differences from Apple's icon
 
-- Le mode à 60 images/s est un ajout.
-- Le dessin est une imitation, sans les dimensions exactes.
-- Une app tierce ne peut pas animer ainsi sa propre icône sur l'écran d'accueil.
+- The 60 fps mode is an addition.
+- The drawing is an imitation and does not use the exact dimensions.
+- A third-party app cannot animate its own Home Screen icon this way.
 
-Projet indépendant, non affilié à Apple. Aucun code ni aucune image d'Apple n'est inclus.
+Independent project, not affiliated with Apple. No Apple code or artwork is included.
